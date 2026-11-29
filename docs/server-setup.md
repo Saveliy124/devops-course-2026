@@ -280,3 +280,26 @@ down -v удаляет его и выполнен только в предусм
 затем sudo systemctl restart docker. Файл воспроизведения — config/docker-daemon.json.
 При изменении членов группы docker нужна новая физическая SSH-сессия; прежний
 ControlMaster закрывается командой ssh -O exit devops.
+
+## 10. Ansible
+
+Управляющий узел — изолированный контейнер Linux ARM64 на Mac. Управляемый узел —
+Ubuntu Server 24.04 ARM64, Host-only 192.168.56.2. Рабочий каталог — `ansible/`.
+В `inventory/bootstrap.ini` указан student (первый запуск с SSH/sudo-паролем).
+В `inventory/prod.ini` указан devops (ключ на управляющем узле и sudo без запроса).
+Проверка ключа хоста включена. Данные доступа хранятся вне Git.
+
+Четыре роли: base ставит Docker Engine из официального репозитория; ssh настраивает
+ключ, SSH, sudo и UFW; nginx настраивает прокси HTTP/80; app получает образ GHCR и
+запускает его на 127.0.0.1:5000. Проверенный тег:
+`ghcr.io/saveliy124/devops-ci-app:e2dfde5a3105084f79389cc2ba19b2e077c482f0`. Проверочный маршрут — `/health`.
+
+- Синтаксис: `ansible-playbook site.yml --syntax-check`.
+- Первый запуск из чистого снимка: `ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass`.
+- Повторный деплой по ключу: `ansible-playbook site.yml`.
+- Аудит без записи: `ansible-playbook verify.yml`.
+- Проверка с управляющего узла: `curl --fail http://192.168.56.2/health`.
+
+Отсутствующий тег прерывает pull до изменения контейнера. После выполнения КР3
+запуск `site.yml` без дополнительной переменной возвращает версию ПР11. Для защиты
+КР3 используйте опубликованный SHA из последнего зелёного запуска Actions.

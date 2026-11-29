@@ -1,0 +1,6 @@
+---
+app_image: ghcr.io/saveliy124/devops-ci-app
+app_tag: "e2dfde5a3105084f79389cc2ba19b2e077c482f0"
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000
